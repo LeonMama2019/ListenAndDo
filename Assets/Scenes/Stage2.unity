@@ -1792,7 +1792,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 15, y: 302}
+  m_AnchoredPosition: {x: 41, y: 321}
   m_SizeDelta: {x: 60, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &481775822
@@ -2623,8 +2623,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -18.77893, y: -175.23108}
-  m_SizeDelta: {x: -444.4423, y: -434.6912}
+  m_AnchoredPosition: {x: -17.390076, y: -141.16998}
+  m_SizeDelta: {x: -441.6646, y: -502.81}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &726813366
 MonoBehaviour:
@@ -3171,7 +3171,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &938264558
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3272,7 +3272,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 938264559}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 726813364}
+        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+        m_MethodName: SetActive
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &981458191
 GameObject:
   m_ObjectHideFlags: 0
@@ -3500,8 +3512,8 @@ RectTransform:
   - {fileID: 1474652486}
   - {fileID: 1962498403}
   - {fileID: 900011512}
-  - {fileID: 726813365}
   - {fileID: 826088355}
+  - {fileID: 726813365}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3848,8 +3860,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -62, y: 6}
-  m_SizeDelta: {x: 460, y: 47.2211}
+  m_AnchoredPosition: {x: -62, y: -0.47232}
+  m_SizeDelta: {x: 460, y: 60.166}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1153884753
 MonoBehaviour:
@@ -4317,7 +4329,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 203, y: 133}
+  m_AnchoredPosition: {x: 238, y: 166}
   m_SizeDelta: {x: 60, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1256844485
@@ -5639,8 +5651,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -21.03, y: -0.00000095367}
-  m_SizeDelta: {x: 500, y: 50}
+  m_AnchoredPosition: {x: -20.015, y: 4.1664047}
+  m_SizeDelta: {x: 502.03, y: 69.4432}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1775123975
 MonoBehaviour:
@@ -6434,8 +6446,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -62, y: 4.6106}
-  m_SizeDelta: {x: 500, y: 50}
+  m_AnchoredPosition: {x: -31, y: 0.0000014007}
+  m_SizeDelta: {x: 500, y: 60.166}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1895590470
 MonoBehaviour:
