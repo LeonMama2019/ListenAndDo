@@ -1002,7 +1002,7 @@ public class Stage5Prototype : MonoBehaviour
         foreach (var graphic in tutorialRoot.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
         StageTutorialBackButton.Bind(canvas, 5);
         foreach (var text in tutorialRoot.GetComponentsInChildren<TMP_Text>(true)) text.enabled = true;
-        var close = tutorialRoot.Find("Button")?.GetComponent<Button>();
+        var close = tutorialRoot.Find("10/Button")?.GetComponent<Button>();
         if (close != null)
         {
             close.onClick = new Button.ButtonClickedEvent();
@@ -1032,8 +1032,6 @@ public class Stage5Prototype : MonoBehaviour
         // Reuse the authored selection prompt while waiting for another category.
         if (step >= 2 && step <= 4 && !selected.HasValue)
             tutorialRoot.Find("1")?.gameObject.SetActive(true);
-        var button = tutorialRoot.Find("Button");
-        if (button != null) button.gameObject.SetActive(step == 10);
         if (tutorialNarration != null) StopCoroutine(tutorialNarration);
         tutorialVoice.Stop();
         Transform spoken = selected.HasValue ? panel?.Find(selected.Value.ToString()) : panel;
@@ -1335,11 +1333,10 @@ public class Stage5Prototype : MonoBehaviour
 
     private void FinishTutorial()
     {
-        if (tutorialStep != 10 || tutorialBusy) return;
+        if (tutorialStep != 10) return;
         PlayerPrefs.SetInt(TutorialDoneKey, 1);
-        PlayerPrefs.Save();
-        if (!StageLevelMenu.ReturnFromTutorial(5))
-            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name);
+        StageLevelMenu.MarkCompleted(5, 1);
+        StageLevelMenu.OpenStageMenu(5);
     }
 
 
