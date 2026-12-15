@@ -15,7 +15,8 @@ public class StageQuestionResult
     public List<SpeechSpeedChange> speechSpeedChanges = new();
     public Stage2QuestionLog diceQuestion;
     public Stage3QuestionLog placementQuestion;
-    public string stage5PlacementLog;
+    public int stage5MoveCount;
+    public string stage5PlacementLog; // Read legacy records when clearing saved data.
 }
 
 [Serializable]
@@ -76,9 +77,9 @@ public sealed class StageLevelResultRecorder
         if (current != null) current.placementQuestion = log;
     }
 
-    public void SetStage5PlacementLog(string json)
+    public void RecordStage5Move()
     {
-        if (current != null) current.stage5PlacementLog = json;
+        if (current != null) current.stage5MoveCount++;
     }
 
     public void RecordWrongAnswer()
