@@ -42,41 +42,10 @@ public class Stage5Prototype : MonoBehaviour
     }
     private class Slot
     {
-        public string id;
         public Image view;
         public Vector2 originalSize, originalPosition;
         public Vector3 originalLocalPosition;
         public Book book;
-    }
-    [Serializable] private class Placement
-    {
-        public string objectId, frontSprite, location;
-        public Vector2 position;
-        public float rotation;
-        public int drawOrder, stackLayer;
-        public List<string> overlappingBelow = new();
-    }
-    [Serializable] private class Move
-    {
-        public int order;
-        public float seconds;
-        public string objectId, sprite, action, from, to;
-        public List<Placement> arrangement;
-    }
-    [Serializable] private class Attempt
-    {
-        public string attemptId, taskId, startedAtUtc;
-        public int level = 1;
-        public List<Placement> initial;
-        public List<string> requestedObjects = new();
-        public List<string> instructionClips = new();
-        public List<Move> events = new();
-        public bool completed;
-        public List<Placement> finalArrangement;
-        public int maxStackDepth;
-        public string redPencilPlacement;
-        public Vector2 redPencilPosition;
-        public List<string> pencilOrder = new();
     }
     private readonly List<Book> books = new();
     private readonly List<Slot> slots = new();
@@ -86,10 +55,7 @@ public class Stage5Prototype : MonoBehaviour
     private AudioSource voice;
     private Book held;
     private bool heldRotated;
-    private string heldFrom;
     private bool busy, accepting, completed;
-    private float started;
-    private Attempt attempt;
     private GameObject backPanel;
     private Camera UiCamera => canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
     private bool CanAct => accepting && !busy && !completed && (backPanel == null || !backPanel.activeInHierarchy);
@@ -131,7 +97,7 @@ public class Stage5Prototype : MonoBehaviour
                 if (spine == null || front == null) continue;
                 var book = new Book { id = child.name, home = Stage5Place.BookStand, front = front.sprite, spine = spine.sprite,
                     frontSize = front.rectTransform.rect.size, spineSize = spine.rectTransform.rect.size };
-                var slot = new Slot { id = child.name, view = spine, originalSize = spine.rectTransform.sizeDelta,
+                var slot = new Slot { view = spine, originalSize = spine.rectTransform.sizeDelta,
                     originalPosition = spine.rectTransform.anchoredPosition, originalLocalPosition = spine.rectTransform.localPosition };
                 front.raycastTarget = false;
                 spine.raycastTarget = true;
@@ -265,12 +231,6 @@ public class Stage5Prototype : MonoBehaviour
             book.currentAngle = book.authoredAngle;
         }
         foreach (var book in books) Scatter(book);
-        attempt = new Attempt { attemptId = Guid.NewGuid().ToString("N"), taskId = question.TaskId,
-            level = level, startedAtUtc = DateTime.UtcNow.ToString("o"), initial = Snapshot() };
-        foreach (var sprite in question.DeskObjects) attempt.requestedObjects.Add(sprite.name);
-        foreach (var clip in question.GetVoices()) if (clip != null) attempt.instructionClips.Add(clip.name);
-        started = Time.unscaledTime;
-        Save();
         StartCoroutine(Instruction(true));
     }
 
@@ -355,7 +315,6 @@ public class Stage5Prototype : MonoBehaviour
     private void Pick(Book book)
     {
         if (!CanAct || held != null) return;
-        heldFrom = book.inCase ? book.home.ToString() : book.slot == null ? "DeskArea" : "BookStand/" + book.slot.id;
         if (book.slot != null) { SetAlpha(book.slot.view, 0); book.slot.book = null; book.slot = null; }
         else SetAlpha(book.deskView, 0);
         held = book;
@@ -366,8 +325,6 @@ public class Stage5Prototype : MonoBehaviour
         cursor.rectTransform.localEulerAngles = new Vector3(0, 0, book.currentAngle);
         SetAlpha(cursor, 1);
         cursor.transform.SetAsLastSibling();
-        Log(book, "pick", heldFrom, "Cursor");
-
     }
     private void ItemClick(Book item, Vector2 point)
     {
@@ -382,7 +339,6 @@ public class Stage5Prototype : MonoBehaviour
         held.currentAngle = Mathf.Repeat(held.currentAngle + step, 360f);
         cursor.rectTransform.localEulerAngles = new Vector3(0, 0, held.currentAngle);
         heldRotated = true;
-        Log(held, "rotate", "Cursor", "Cursor");
     }
     private void ShelfClick(Vector2 screenPoint)
     {
@@ -398,11 +354,7 @@ public class Stage5Prototype : MonoBehaviour
             // Keep tall spaces available when a smaller book fits a shorter space.
             if (best == null || slot.originalSize.y < best.originalSize.y) best = slot;
         }
-        if (best == null)
-        {
-            Log(held, "side_unavailable", "Cursor", left ? "BookStand/Left" : "BookStand/Right");
-            return;
-        }
+        if (best == null) return;
         StartCoroutine(Store(best));
     }
     private void SlotClick(Slot slot)
@@ -414,7 +366,6 @@ public class Stage5Prototype : MonoBehaviour
         if (held.spineSize.y > slot.originalSize.y + 0.01f)
         {
             recorder.RecordWrongAnswer();
-            Log(held, "height_rejected", "Cursor", "BookStand/" + slot.id);
             return;
         }
         StartCoroutine(Store(slot));
@@ -442,7 +393,7 @@ public class Stage5Prototype : MonoBehaviour
         if (book.deskView != null) { Destroy(book.deskView.gameObject); book.deskView = null; }
         held = null;
         SetAlpha(cursor, 0);
-        Log(book, "place", heldFrom, "BookStand/" + slot.id);
+        recorder.RecordStage5Move();
         busy = false;
         EvaluateAnswer(false);
     }
@@ -480,7 +431,7 @@ public class Stage5Prototype : MonoBehaviour
         book.deskView.transform.SetAsLastSibling();
         held = null;
         SetAlpha(cursor, 0);
-        Log(book, "place", heldFrom, "DeskArea");
+        recorder.RecordStage5Move();
         busy = false;
         EvaluateAnswer(false);
     }
@@ -542,11 +493,8 @@ public class Stage5Prototype : MonoBehaviour
         bool correct = IsCorrect(out var reason);
         // Automatic checks only record completion, not intermediate arrangements as mistakes.
         if (!correct && !explicitCheck) return;
-        attempt.events.Add(new Move { order = attempt.events.Count + 1, seconds = Time.unscaledTime - started,
-            action = correct ? "answer_correct" : "answer_incorrect", arrangement = Snapshot() });
         if (!correct) recorder.RecordWrongAnswer();
         completed = correct;
-        attempt.completed = correct;
         if (correct)
         {
             var check = Find("Check");
@@ -564,10 +512,8 @@ public class Stage5Prototype : MonoBehaviour
                 }
             }
         }
-        Save();
         if (correct)
         {
-            recorder.SetStage5PlacementLog(JsonUtility.ToJson(attempt));
             recorder.RecordCorrect(Time.realtimeSinceStartupAsDouble);
             StartCoroutine(NextQuestion());
         }
@@ -582,8 +528,7 @@ public class Stage5Prototype : MonoBehaviour
     private void ContainerClick(Stage5Place home, Vector2 point)
     {
         if (!CanAct || held == null) return;
-        if (held.home != home)
-        { Log(held, "wrong_container_rejected", "Cursor", home.ToString()); return; }
+        if (held.home != home) return;
         var area = HomeArea(held);
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(area, point, UiCamera, out var local)) return;
         var probe = NewImage("PlacementProbe", area, held.front, held.frontSize);
@@ -597,8 +542,7 @@ public class Stage5Prototype : MonoBehaviour
             && !AllowsOverlap(held, other) && Overlaps(probe.rectTransform, other.deskView.rectTransform));
         bool clayStackValid = home != Stage5Place.Odougu || ClayStacksValid(held, probe.rectTransform);
         Destroy(probe.gameObject);
-        if (!inside || overlaps || !clayStackValid)
-        { Log(held, inside ? "overlap_rejected" : "outside_rejected", "Cursor", home.ToString()); return; }
+        if (!inside || overlaps || !clayStackValid) return;
         StartCoroutine(PlaceContainer(local));
     }
     private IEnumerator PlaceContainer(Vector2 local)
@@ -615,7 +559,7 @@ public class Stage5Prototype : MonoBehaviour
         item.deskView.transform.SetAsLastSibling();
         held = null;
         SetAlpha(cursor, 0);
-        Log(item, "place", heldFrom, item.home.ToString());
+        recorder.RecordStage5Move();
         busy = false;
         EvaluateAnswer(false);
     }
@@ -813,26 +757,6 @@ public class Stage5Prototype : MonoBehaviour
             }
         return true;
     }
-    private void RecordRedPencil()
-    {
-        if (!Uses(Stage5Place.Pencase) || attempt == null) return;
-        var red = books.Find(b => b.id.Equals("Redpencil", StringComparison.OrdinalIgnoreCase));
-        if (red == null) return;
-        attempt.redPencilPosition = red.deskView.rectTransform.anchoredPosition;
-        if (red == held) { attempt.redPencilPlacement = "held"; attempt.pencilOrder.Clear(); return; }
-        if (!red.inCase) { attempt.redPencilPlacement = "desk"; attempt.pencilOrder.Clear(); return; }
-        var pencils = books.FindAll(b => b.home == Stage5Place.Pencase && b.inCase && b != held && b.id.StartsWith("Pencil", StringComparison.OrdinalIgnoreCase));
-        pencils.Add(red);
-        // Sort across the authored pencil direction, keeping eraser out of the pencil order.
-        float angle = red.authoredAngle * Mathf.Deg2Rad;
-        Vector2 axis = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-        pencils.Sort((a, b) => Vector2.Dot(a.deskView.rectTransform.anchoredPosition, axis)
-            .CompareTo(Vector2.Dot(b.deskView.rectTransform.anchoredPosition, axis)));
-        attempt.pencilOrder.Clear();
-        foreach (var pencil in pencils) attempt.pencilOrder.Add(pencil.id);
-        int index = pencils.IndexOf(red);
-        attempt.redPencilPlacement = index == 0 || index == pencils.Count - 1 ? "edge" : "mixed";
-    }
     private bool FullyInsideDesk(Image view)
     {
         if (view == null || view.color.a <= 0) return false;
@@ -861,7 +785,6 @@ public class Stage5Prototype : MonoBehaviour
         }
         if (begin)
         {
-            started = Time.unscaledTime;
             recorder.BeginQuestion(questionIndex + 1, question.TaskId, question.QuestionText, Time.realtimeSinceStartupAsDouble);
         }
         accepting = true;
@@ -869,65 +792,9 @@ public class Stage5Prototype : MonoBehaviour
     private void Replay()
     {
         if (!CanAct) return;
-        attempt.events.Add(new Move { order = attempt.events.Count + 1, seconds = Time.unscaledTime - started,
-            action = "replay", arrangement = Snapshot() });
-        Save();
         recorder.RecordReplay();
         StartCoroutine(Instruction());
     }
-    private List<Placement> Snapshot()
-    {
-        var result = new List<Placement>();
-        var storedTools = books.FindAll(item => item.home == Stage5Place.Odougu && item.inCase && item != held);
-        storedTools.Sort((a, b) => a.deskView.transform.GetSiblingIndex().CompareTo(b.deskView.transform.GetSiblingIndex()));
-        var depths = new Dictionary<Book, int>();
-        var below = new Dictionary<Book, List<string>>();
-        foreach (var item in storedTools)
-        {
-            int depth = 1;
-            var lowerIds = new List<string>();
-            foreach (var lower in storedTools)
-            {
-                if (lower == item) break;
-                if (!Overlaps(item.deskView.rectTransform, lower.deskView.rectTransform)) continue;
-                lowerIds.Add(lower.id);
-                depth = Mathf.Max(depth, depths[lower] + 1);
-            }
-            depths[item] = depth;
-            below[item] = lowerIds;
-        }
-        foreach (var book in books)
-        {
-            var rect = book == held ? cursor.rectTransform : book.slot != null ? book.slot.view.rectTransform : book.deskView?.rectTransform;
-            result.Add(new Placement { objectId = book.id, frontSprite = book.front.name,
-                location = book == held ? "Cursor" : book.inCase ? book.home.ToString() : book.slot != null ? "BookStand/" + book.slot.id : "DeskArea",
-                position = rect != null ? rect.anchoredPosition : Vector2.zero,
-                rotation = book == held && FreeItem(book) ? book.currentAngle : rect != null ? rect.localEulerAngles.z : 0,
-                drawOrder = rect != null ? rect.GetSiblingIndex() : -1,
-                stackLayer = depths.TryGetValue(book, out var depth) ? depth : 0,
-                overlappingBelow = below.TryGetValue(book, out var ids) ? ids : new List<string>() });
-        }
-        return result;
-    }
-    private void Log(Book book, string action, string from, string to)
-    {
-        attempt.events.Add(new Move { order = attempt.events.Count + 1, seconds = Time.unscaledTime - started,
-            objectId = book.id, sprite = book.front.name, action = action, from = from, to = to, arrangement = Snapshot() });
-        Save();
-    }
-    private void Save()
-    {
-        RecordRedPencil();
-        attempt.finalArrangement = Snapshot();
-        attempt.maxStackDepth = 0;
-        foreach (var placement in attempt.finalArrangement)
-            attempt.maxStackDepth = Mathf.Max(attempt.maxStackDepth, placement.stackLayer);
-        string json = JsonUtility.ToJson(attempt);
-        PlayerPrefs.SetString("ListenAndDo.Stage5.Prototype." + attempt.attemptId, json);
-        PlayerPrefs.SetString("ListenAndDo.Stage5.Prototype.Latest", json);
-        PlayerPrefs.Save();
-    }
-
     private const string TutorialDoneKey = "ListenAndDo.Stage5.Tutorial.Completed";
     private Transform tutorialRoot;
     private readonly List<TutorialItem> tutorialItems = new();
